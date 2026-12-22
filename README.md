@@ -73,15 +73,16 @@ Non è più necessario installare manualmente Node.js: al primo avvio il program
    - Su **Mac**: `Install_Requisiti_Mac.command` *(su Mac potrebbe essere necessario cliccare col tasto destro e scegliere "Apri" la prima volta per confermare l'apertura).*
 2. Attendi qualche secondo: verranno scaricati automaticamente **Node.js portatile** (se non già presente sul PC) e le librerie necessarie.
 
-### 3. Utilizzo Quotidiano (Scaricare un meeting)
+### 3. Utilizzo Quotidiano (Scaricare un meeting e Auto-Aggiornamento)
 Per ogni nuovo meeting che vuoi gestire:
 1. Fai **doppio clic** sul lanciatore:
    - Su **Windows**: `Avvia Scraping FIDAL.bat`
    - Su **Mac**: `Avvia_Scraping_FIDAL_Mac.command`
-2. Si aprirà una finestrella di sistema che ti chiederà di incollare l'**URL del meeting**.
+2. **Aggiornamento Automatico**: ad ogni avvio il programma verifica in 1 secondo se è uscita una nuova versione su GitHub e si **aggiorna automaticamente** da solo (senza toccare i tuoi dati salvati e saltando il controllo se sei offline sul campo).
+3. Si aprirà una finestrella di sistema che ti chiederà di incollare l'**URL del meeting**.
    *(Puoi incollare sia il link generale della gara dal calendario FIDAL, es. `https://www.fidal.it/calendario/GARA/REG44935`, sia quello specifico degli iscritti `IndexPerGara.html`).*
-3. Premi **OK**. L'applicazione scaricherà in automatico e in modo invisibile i dati aggiornati degli iscritti.
-4. Pochi istanti dopo, si aprirà il tuo browser web direttamente sulla **TD Dashboard** popolata coi dati!
+4. Premi **OK**. L'applicazione scaricherà in automatico e in modo invisibile i dati aggiornati degli iscritti.
+5. Pochi istanti dopo, si aprirà il tuo browser web direttamente sulla **TD Dashboard** popolata coi dati!
 
 
 ## 🗺️ Roadmap & Sviluppi Futuri
