@@ -20,6 +20,7 @@ jobs:
           mkdir -p release-windows
           cp "Avvia Scraping FIDAL.bat" release-windows/
           cp "Install_Requisiti.bat" release-windows/
+          sed -i 's/\r$//; s/$/\r/' release-windows/*.bat
           cp "PromptURL.vbs" release-windows/
           cp scrape_main.js release-windows/
           cp build_dashboard.js release-windows/
@@ -36,6 +37,8 @@ jobs:
           mkdir -p release-mac
           cp "Avvia_Scraping_FIDAL_Mac.command" release-mac/
           cp "Install_Requisiti_Mac.command" release-mac/
+          sed -i 's/\r$//' release-mac/*.command
+          chmod +x release-mac/*.command
           cp scrape_main.js release-mac/
           cp build_dashboard.js release-mac/
           cp dashboard_app.html release-mac/
