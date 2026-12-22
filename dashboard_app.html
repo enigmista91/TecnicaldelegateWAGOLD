@@ -1146,6 +1146,59 @@
             const lower = name.toLowerCase();
             return ['600', '800', '1000', '1200', '1500', 'miglio', '2000', '3000', 'siepi', '5000', '10000', 'marcia'].some(k => lower.includes(k));
         }
+        function isTieredSeriesDefault(name) {
+            const lower = name.toLowerCase();
+            return ['2000', '3000', '5000', '10000', 'siepi', 'marcia'].some(k => lower.includes(k));
+        }
+        function getDefaultTrialDurationSec(nomeGara) {
+            const lower = nomeGara.toLowerCase();
+            if (isPoleVault(nomeGara)) return 120;
+            if (isHighJump(nomeGara)) return 75;
+            if (lower.includes('martello') || lower.includes('disco') || lower.includes('giavellotto')) return 90;
+            return 60;
+        }
+        function getDefaultAvgTrials(nomeGara) {
+            if (isPoleVault(nomeGara)) return 6;
+            if (isHighJump(nomeGara)) return 5;
+            return 6;
+        }
+        function calculateFieldDurationInfo(nomeGara, iscrittiCount, fieldCfg) {
+            const cfg = fieldCfg || {};
+            if (!iscrittiCount || iscrittiCount <= 0) {
+                return { totalTrials: 0, usedSec: getDefaultTrialDurationSec(nomeGara), warmupMins: 0, totalMins: 0, modeLabel: '0 atleti', trialsMode: '3+3', avgTrials: getDefaultAvgTrials(nomeGara) };
+            }
+            const vertical = isVerticalJump(nomeGara);
+            const rawSec = parseFloat(cfg.trialDurationSec);
+            const usedSec = (!isNaN(rawSec) && rawSec > 0) ? rawSec : getDefaultTrialDurationSec(nomeGara);
+            const trialsMode = cfg.trialsMode || (vertical ? 'vertical_avg' : '3+3');
+            const rawAvg = parseFloat(cfg.avgTrialsPerAthlete);
+            const avgTrials = (!isNaN(rawAvg) && rawAvg > 0) ? rawAvg : getDefaultAvgTrials(nomeGara);
+            const rawWarmup = parseFloat(cfg.warmupMins);
+            const warmupMins = (!isNaN(rawWarmup) && rawWarmup >= 0) ? rawWarmup : (isPoleVault(nomeGara) ? 15 : 10);
+
+            let totalTrials = 0;
+            let modeLabel = '';
+            if (vertical) {
+                totalTrials = Math.round(iscrittiCount * avgTrials);
+                modeLabel = `${iscrittiCount} atl. × ~${avgTrials} prove`;
+            } else if (trialsMode === '3') {
+                totalTrials = iscrittiCount * 3;
+                modeLabel = `${iscrittiCount} atl. × 3 prove`;
+            } else if (trialsMode === '4') {
+                totalTrials = iscrittiCount * 4;
+                modeLabel = `${iscrittiCount} atl. × 4 prove`;
+            } else if (trialsMode === '6') {
+                totalTrials = iscrittiCount * 6;
+                modeLabel = `${iscrittiCount} atl. × 6 prove`;
+            } else {
+                const finalists = Math.min(iscrittiCount, 8);
+                totalTrials = (iscrittiCount * 3) + (finalists * 3);
+                modeLabel = `${iscrittiCount}×3 + ${finalists}×3 finali`;
+            }
+
+            const totalMins = Math.ceil((totalTrials * usedSec) / 60) + warmupMins;
+            return { totalTrials, usedSec, warmupMins, totalMins, modeLabel, trialsMode, avgTrials };
+        }
         function getMinutesPerHeat(nomeGara) {
             const lower = nomeGara.toLowerCase();
             if (lower.includes('10000') || lower.includes('marcia 10')) return 40;
@@ -1156,16 +1209,64 @@
             if (lower.includes('400')) return 5;
             return 4;
         }
-        function estimateDuration(nomeGara, iscrittiCount, isMiddle, heatsCount, customInterval) {
+        function estimateDuration(nomeGara, iscrittiCount, isMiddle, heatsCount, customInterval, fieldCfg) {
             if (isFieldEvent(nomeGara)) {
-                if (isPoleVault(nomeGara)) return iscrittiCount * 3 + 15;
-                if (isHighJump(nomeGara)) return iscrittiCount * 2 + 10;
-                return Math.ceil(iscrittiCount * 1.5) + 15;
+                return calculateFieldDurationInfo(nomeGara, iscrittiCount, fieldCfg).totalMins;
             }
+            if (!iscrittiCount || iscrittiCount <= 0) return 0;
             let assumedHeats = heatsCount || Math.ceil(iscrittiCount / (isMiddle ? 12 : 6));
             const minsPerHeat = customInterval ? parseInt(customInterval) : getMinutesPerHeat(nomeGara);
             return assumedHeats * minsPerHeat;
         }
+        function getConfiguredRaceDuration(race, index) {
+            if (!race) return 15;
+            const field = isFieldEvent(race.nome_gara);
+            if (field) {
+                const fc = (index !== undefined && index !== null && index >= 0) ? getFieldConfig(index) : null;
+                return estimateDuration(race.nome_gara, race.numero_iscritti, false, null, null, fc);
+            }
+            const isMiddle = isMiddleDistance(race.nome_gara);
+            let confHeats = null, confInterval = null;
+            if (index !== undefined && index !== null && index >= 0 && currentMeeting) {
+                const savedTrack = localStorage.getItem('race_data_' + currentMeeting.id + '_' + index);
+                if (savedTrack) {
+                    try {
+                        const td = JSON.parse(savedTrack);
+                        if (td.heats) confHeats = td.heats.length;
+                        if (td.heatInterval) confInterval = td.heatInterval;
+                    } catch(e) {}
+                }
+            }
+            return estimateDuration(race.nome_gara, race.numero_iscritti, isMiddle, confHeats, confInterval, null);
+        }
+        window.updateFieldDurationConfig = function(index) {
+            const race = currentMeeting.data[index];
+            if (!race) return;
+            const secEl = document.getElementById(`field-trial-sec-${index}`);
+            const modeEl = document.getElementById(`field-trials-mode-${index}`);
+            const avgEl = document.getElementById(`field-avg-trials-${index}`);
+            const warmupEl = document.getElementById(`field-warmup-${index}`);
+            const updates = {};
+            if (secEl) updates.trialDurationSec = parseFloat(secEl.value) || getDefaultTrialDurationSec(race.nome_gara);
+            if (modeEl) updates.trialsMode = modeEl.value;
+            if (avgEl) updates.avgTrialsPerAthlete = parseFloat(avgEl.value) || getDefaultAvgTrials(race.nome_gara);
+            if (warmupEl) updates.warmupMins = Math.max(0, parseFloat(warmupEl.value) || 0);
+            const updatedCfg = saveFieldConfig(index, updates);
+            const info = calculateFieldDurationInfo(race.nome_gara, race.numero_iscritti, updatedCfg);
+            const badge = document.getElementById(`est-time-${index}`);
+            if (badge) badge.textContent = `⏱ Stima: ${Math.round(info.totalMins)} min`;
+            const formulaEl = document.getElementById(`field-duration-formula-${index}`);
+            if (formulaEl) {
+                formulaEl.innerHTML = `📊 <strong>${info.totalTrials} prove</strong> (${info.modeLabel}) × <strong>${info.usedSec}"</strong> + ${info.warmupMins}' preparazione = <strong>${info.totalMins} min</strong>`;
+            }
+        };
+        window.setFieldTrialPreset = function(index, sec) {
+            const secEl = document.getElementById(`field-trial-sec-${index}`);
+            if (secEl) {
+                secEl.value = sec;
+                updateFieldDurationConfig(index);
+            }
+        };
 
         // Sidebar
         async function buildSidebar() {
@@ -1250,19 +1351,7 @@
                 else if (catKey === 'salti') countSalti++;
                 else countLanci++;
 
-                const isMiddle = isMiddleDistance(r.nome_gara);
-                let confHeats = null, confInterval = null;
-                if (!field) {
-                    const savedTrack = localStorage.getItem('race_data_' + currentMeeting.id + '_' + index);
-                    if (savedTrack) {
-                        try {
-                            const td = JSON.parse(savedTrack);
-                            if (td.heats) confHeats = td.heats.length;
-                            if (td.heatInterval) confInterval = td.heatInterval;
-                        } catch(e) {}
-                    }
-                }
-                const duration = Math.round(estimateDuration(r.nome_gara, r.numero_iscritti, isMiddle, confHeats, confInterval));
+                const duration = Math.round(getConfiguredRaceDuration(r, index));
                 totalDurationMins += duration;
                 const anomalies = r.iscritti.filter(i => !i.accredito.trim()).length;
                 if (anomalies > 0) anomaliesCount++;
@@ -1557,20 +1646,7 @@
                 const rec = dbMap[r.nome_gara] || {};
                 const day = rec.day || 1;
                 const schedTime = rec.scheduledTime || '';
-                const field = isFieldEvent(r.nome_gara);
-                const isMiddle = isMiddleDistance(r.nome_gara);
-                let confHeats = null, confInterval = null;
-                if (!field) {
-                    const savedTrack = localStorage.getItem('race_data_' + currentMeeting.id + '_' + index);
-                    if (savedTrack) {
-                        try {
-                            const td = JSON.parse(savedTrack);
-                            if (td.heats) confHeats = td.heats.length;
-                            if (td.heatInterval) confInterval = td.heatInterval;
-                        } catch(e) {}
-                    }
-                }
-                const duration = Math.max(5, Math.round(estimateDuration(r.nome_gara, r.numero_iscritti, isMiddle, confHeats, confInterval)));
+                const duration = Math.max(5, Math.round(getConfiguredRaceDuration(r, index)));
                 const sector = getTrackSector(r.nome_gara);
 
                 let startMins = null;
@@ -2684,8 +2760,9 @@ Gli attrezzi personali dovranno essere consegnati presso l'ufficio del Direttore
             for (const r of races) {
                 if (r.isCompleted || !r.scheduledTime || !r.scheduledTime.includes(':')) continue;
                 const [hh, mm] = r.scheduledTime.split(':').map(Number);
-                const raceObj = currentMeeting.data.find(d => d.nome_gara === r.name);
-                const dur = raceObj ? Math.round(estimateDuration(raceObj.nome_gara, raceObj.numero_iscritti, isMiddleDistance(raceObj.nome_gara))) : 15;
+                const raceIdx = currentMeeting.data.findIndex(d => d.nome_gara === r.name);
+                const raceObj = raceIdx > -1 ? currentMeeting.data[raceIdx] : null;
+                const dur = raceObj ? Math.round(getConfiguredRaceDuration(raceObj, raceIdx)) : 15;
                 if (nowMins >= (hh * 60 + mm + dur)) {
                     r.isCompleted = 1;
                     await db.races.put(r);
@@ -2907,13 +2984,7 @@ Gli attrezzi personali dovranno essere consegnati presso l'ufficio del Direttore
                 try { savedFieldObj = JSON.parse(savedFieldStr); } catch(e) {}
             }
             
-            const estTime = estimateDuration(
-                race.nome_gara,
-                race.numero_iscritti,
-                middleDist,
-                savedTrackObj && savedTrackObj.heats ? savedTrackObj.heats.length : null,
-                savedTrackObj ? savedTrackObj.heatInterval : null
-            );
+            const estTime = getConfiguredRaceDuration(race, index);
             
             const raceDb = await db.races.get(currentMeeting.id + '_' + race.nome_gara);
             const schedTime = raceDb ? raceDb.scheduledTime : '';
@@ -2927,6 +2998,7 @@ Gli attrezzi personali dovranno essere consegnati presso l'ufficio del Direttore
                     <h2 class="view-title">${race.nome_gara}</h2>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button type="button" id="btn-toggle-enrolled-${index}" class="btn btn-outline-warning btn-sm fw-bold d-print-none" onclick="toggleEnrolledList(${index})">👥 Vedi Tutti gli Iscritti (${race.numero_iscritti})</button>
                     <span id="est-time-${index}" class="status-pill status-pill-info fs-6 tabular-nums">⏱ Stima: ${Math.round(estTime)} min</span>
                     <div class="input-group input-group-sm d-inline-flex w-auto d-print-none">
                         <span class="input-group-text fw-semibold">Giornata:</span>
@@ -2948,6 +3020,8 @@ Gli attrezzi personali dovranno essere consegnati presso l'ufficio del Direttore
                 return;
             }
 
+            html += `<div id="enrolled-list-panel-${index}" class="d-none mb-4"></div>`;
+
             if (field) {
                 const vertical = isVerticalJump(race.nome_gara);
                 const triple = isTripleJump(race.nome_gara);
@@ -2956,6 +3030,7 @@ Gli attrezzi personali dovranno essere consegnati presso l'ufficio del Direttore
                 const selProg = savedFieldObj && savedFieldObj.progression ? savedFieldObj.progression : '';
                 const selBatt1 = savedFieldObj && savedFieldObj.battuta1 ? savedFieldObj.battuta1 : '';
                 const selBatt2 = savedFieldObj && savedFieldObj.battuta2 ? savedFieldObj.battuta2 : '';
+                const durInfo = calculateFieldDurationInfo(race.nome_gara, race.numero_iscritti, savedFieldObj);
                 
                 html += `
                 <div class="card p-3 mb-4 d-print-none">
@@ -2977,6 +3052,40 @@ Gli attrezzi personali dovranno essere consegnati presso l'ufficio del Direttore
                                 <option value="4" ${selGroups === 4 ? 'selected' : ''}>4 Gruppi — Gruppi A, B, C, D per fasce (~${Math.ceil(race.numero_iscritti/4)} atl./gruppo)</option>
                             </select>
                             <small class="text-muted">Divide gli iscritti per fasce di accredito (Gruppo A i migliori, Gruppo B i successivi, ecc.) su fogli gara separati.</small>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3 p-2 bg-light border rounded mx-0 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small text-info mb-1">⏱ Durata Singola Prova (secondi):</label>
+                            <input type="number" id="field-trial-sec-${index}" class="form-control form-control-sm tabular-nums fw-bold" min="15" max="600" step="15" value="${durInfo.usedSec}" oninput="updateFieldDurationConfig(${index})" onchange="updateFieldDurationConfig(${index})">
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.72rem;" onclick="setFieldTrialPreset(${index}, 45)">45"</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.72rem;" onclick="setFieldTrialPreset(${index}, 60)">60" (1')</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.72rem;" onclick="setFieldTrialPreset(${index}, 90)">90" (1'30")</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:0.72rem;" onclick="setFieldTrialPreset(${index}, 120)">120" (2')</button>
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            ${vertical ? `
+                                <label class="form-label fw-semibold small text-muted mb-1">Prove medie stimate per atleta:</label>
+                                <input type="number" id="field-avg-trials-${index}" class="form-control form-control-sm tabular-nums fw-bold" min="1" max="20" step="1" value="${durInfo.avgTrials}" oninput="updateFieldDurationConfig(${index})" onchange="updateFieldDurationConfig(${index})">
+                            ` : `
+                                <label class="form-label fw-semibold small text-muted mb-1">Formato Prove del Concorso:</label>
+                                <select id="field-trials-mode-${index}" class="form-select form-select-sm fw-semibold" onchange="updateFieldDurationConfig(${index})">
+                                    <option value="3+3" ${durInfo.trialsMode === '3+3' ? 'selected' : ''}>3 + 3 Finali Top 8 (Standard WA/FIDAL)</option>
+                                    <option value="4" ${durInfo.trialsMode === '4' ? 'selected' : ''}>4 Prove per tutti</option>
+                                    <option value="3" ${durInfo.trialsMode === '3' ? 'selected' : ''}>3 Prove per tutti (Qualificazioni / Giovanili)</option>
+                                    <option value="6" ${durInfo.trialsMode === '6' ? 'selected' : ''}>6 Prove per tutti</option>
+                                </select>
+                            `}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold small text-muted mb-1">Preparazione / Risc. (min):</label>
+                            <input type="number" id="field-warmup-${index}" class="form-control form-control-sm tabular-nums fw-bold" min="0" max="60" step="5" value="${durInfo.warmupMins}" oninput="updateFieldDurationConfig(${index})" onchange="updateFieldDurationConfig(${index})">
+                        </div>
+                        <div class="col-12 mt-1">
+                            <small id="field-duration-formula-${index}" class="text-muted">📊 <strong>${durInfo.totalTrials} prove</strong> (${durInfo.modeLabel}) × <strong>${durInfo.usedSec}"</strong> + ${durInfo.warmupMins}' preparazione = <strong>${durInfo.totalMins} min</strong></small>
                         </div>
                     </div>`;
                     
@@ -3006,7 +3115,11 @@ Gli attrezzi personali dovranno essere consegnati presso l'ufficio del Direttore
                     </div>`;
                 }
                     
-                html += `<div class="d-flex gap-2"><button class="btn btn-primary fw-bold" onclick="generateField(${index})">Genera Start List</button><button class="btn btn-outline-info fw-semibold" onclick="printAttrezzi(${index})">🛠️ Foglio Attrezzi (DT)</button></div>
+                html += `<div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary fw-bold" onclick="generateField(${index})">Genera Start List</button>
+                    <button class="btn btn-outline-warning fw-semibold" onclick="toggleEnrolledList(${index})">👥 Elenco Iscritti (${race.numero_iscritti})</button>
+                    <button class="btn btn-outline-info fw-semibold" onclick="printAttrezzi(${index})">🛠️ Foglio Attrezzi (DT)</button>
+                </div>
                 </div>
                 <div id="results-${index}"></div>
                 `;
@@ -3017,23 +3130,39 @@ Gli attrezzi personali dovranno essere consegnati presso l'ufficio del Direttore
                 const defaultIntervalVal = savedTrackObj && savedTrackObj.heatInterval
                     ? savedTrackObj.heatInterval
                     : getMinutesPerHeat(race.nome_gara);
+                const tieredDefault = isTieredSeriesDefault(race.nome_gara);
+                const defaultSeedingMode = savedTrackObj && savedTrackObj.seedingMode
+                    ? savedTrackObj.seedingMode
+                    : (tieredDefault ? 'tiered_fast_first' : 'zigzag');
                 
                 html += `
                 <div class="card p-3 mb-4 d-print-none">
                     <h5 class="fw-bold mb-3">Impostazioni Batterie/Serie (WA TR 20)</h5>
-                    <div class="row mb-3">
-                        <div class="col-md-6">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
                             <label class="form-label fw-semibold small text-muted">${middleDist ? 'Atleti Max per serie:' : 'Corsie attive (es. 1,2,3,4,5,6):'}</label>
                             <input type="text" id="lanes-${index}" class="form-control font-monospace fw-bold" value="${defaultLanesVal}">
-                            <small class="text-muted">${middleDist ? 'Massimo consigliato per mezzofondo: 12-15' : 'Elenca le corsie utilizzabili separate da virgola (es. 2,3,4,5,6,7,8 se la 1 è rotta)'}</small>
+                            <small class="text-muted">${middleDist ? 'Consigliato mezzofondo/fondo: 12-16' : 'Corsie utilizzabili separate da virgola (es. 2,3,4,5,6 se la 1 è rotta)'}</small>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold small text-muted">Criterio Composizione Serie:</label>
+                            <select id="track-seeding-${index}" class="form-select fw-semibold">
+                                <option value="tiered_fast_first" ${defaultSeedingMode === 'tiered_fast_first' ? 'selected' : ''}>Fasce di Accredito (1ª Serie Migliori → Peggiori)</option>
+                                <option value="tiered_slow_first" ${defaultSeedingMode === 'tiered_slow_first' ? 'selected' : ''}>Fasce di Accredito (1ª Serie Peggiori → Migliori)</option>
+                                <option value="zigzag" ${defaultSeedingMode === 'zigzag' ? 'selected' : ''}>Batterie Equilibrate (Zig-Zag WA TR 20)</option>
+                            </select>
+                            <small class="text-muted">${tieredDefault ? 'Predefinito per 3000m/fondo: serie per fasce migliori e peggiori (no zig-zag).' : 'Scegli Fasce per serie a tempi oppure Zig-Zag per batterie di qualificazione.'}</small>
+                        </div>
+                        <div class="col-md-4">
                             <label class="form-label fw-semibold small text-muted">Intervallo tra le serie (minuti):</label>
                             <input type="number" id="heat-interval-${index}" class="form-control tabular-nums fw-bold" min="1" max="120" value="${defaultIntervalVal}">
-                            <small class="text-muted">Minuti tra una serie e la successiva per esplodere gli orari in Call Room e sul Foglio Gara.</small>
+                            <small class="text-muted">Minuti tra una serie e la successiva per esplodere gli orari in Call Room.</small>
                         </div>
                     </div>
-                    <button class="btn btn-primary fw-bold" onclick="generateTrack(${index}, ${middleDist})">Genera Serie e Orari Call Room (Zig-Zag)</button>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-primary fw-bold" onclick="generateTrack(${index}, ${middleDist})">Genera Serie e Orari Call Room</button>
+                        <button class="btn btn-outline-warning fw-semibold" onclick="toggleEnrolledList(${index})">👥 Elenco Iscritti (${race.numero_iscritti})</button>
+                    </div>
                 </div>
                 <div id="results-${index}"></div>
                 `;
@@ -3068,7 +3197,7 @@ Gli attrezzi personali dovranno essere consegnati presso l'ufficio del Direttore
                 if (hintEl && currentMeeting.data[raceIndex]) {
                     if (timeVal) {
                         const raceObj = currentMeeting.data[raceIndex];
-                        const dur = Math.max(4, Math.round(estimateDuration(raceObj.nome_gara, raceObj.numero_iscritti, isMiddleDistance(raceObj.nome_gara))));
+                        const dur = Math.max(4, Math.round(getConfiguredRaceDuration(raceObj, raceIndex)));
                         const [hh, mm] = timeVal.split(':').map(Number);
                         const endStr = formatMinsToTime(hh * 60 + mm + dur);
                         const isRect = isStraightTrack(raceObj.nome_gara);
@@ -3428,6 +3557,125 @@ function timeToSeconds(t) {
             return isNaN(val) ? -1 : val;
         }
 
+        window.enrolledSortState = {};
+
+        window.toggleEnrolledList = function(index) {
+            const panel = document.getElementById(`enrolled-list-panel-${index}`);
+            if (!panel) return;
+            const isHidden = panel.classList.contains('d-none');
+            if (isHidden) {
+                panel.classList.remove('d-none');
+                renderEnrolledList(index, window.enrolledSortState[index] || 'accredito', '');
+                panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } else {
+                panel.classList.add('d-none');
+            }
+        };
+
+        window.renderEnrolledList = function(index, sortBy, query) {
+            const panel = document.getElementById(`enrolled-list-panel-${index}`);
+            const race = currentMeeting.data[index];
+            if (!panel || !race) return;
+
+            const currentSort = sortBy || window.enrolledSortState[index] || 'accredito';
+            window.enrolledSortState[index] = currentSort;
+            const searchEl = document.getElementById(`enrolled-search-${index}`);
+            const q = (query !== undefined ? query : (searchEl ? searchEl.value : '')).trim().toLowerCase();
+            const field = isFieldEvent(race.nome_gara);
+
+            let list = [...race.iscritti];
+            if (currentSort === 'name') {
+                list.sort((a, b) => (a.nominativo || '').localeCompare(b.nominativo || ''));
+            } else if (currentSort === 'bib') {
+                list.sort((a, b) => (parseInt(a.pettorale) || 999999) - (parseInt(b.pettorale) || 999999));
+            } else {
+                if (field) {
+                    list.sort((a, b) => parseAccreditoFloat(b.accredito) - parseAccreditoFloat(a.accredito));
+                } else {
+                    list.sort((a, b) => timeToSeconds(a.accredito) - timeToSeconds(b.accredito));
+                }
+            }
+
+            if (q) {
+                list = list.filter(a =>
+                    (a.nominativo || '').toLowerCase().includes(q) ||
+                    (a.societa || '').toLowerCase().includes(q) ||
+                    (a.pettorale || '').toLowerCase().includes(q) ||
+                    (a.categoria || '').toLowerCase().includes(q)
+                );
+            }
+
+            const noAccCount = race.iscritti.filter(a => !(a.accredito || '').trim()).length;
+
+            let rowsHtml = '';
+            list.forEach((a, i) => {
+                const athleteName = a.fidal_link
+                    ? `<a href="${a.fidal_link}" target="_blank" class="text-decoration-none fw-bold" style="color: var(--app-text);">${a.nominativo}</a>`
+                    : `<span class="fw-bold">${a.nominativo}</span>`;
+                const accVal = (a.accredito || '').trim();
+                const accCell = accVal
+                    ? `<span class="fw-bold font-monospace">${accVal}</span>`
+                    : `<span class="status-pill status-pill-warning">Senza Accredito</span>`;
+                rowsHtml += `<tr>
+                    <td class="text-muted">${i + 1}</td>
+                    <td class="fw-semibold">${a.pettorale || '-'}</td>
+                    <td>${athleteName}</td>
+                    <td>${a.anno_nascita || '-'}</td>
+                    <td><span class="status-pill status-pill-neutral">${a.categoria || '-'}</span></td>
+                    <td><small class="text-muted">${a.societa || '-'}</small></td>
+                    <td class="text-end">${accCell}</td>
+                </tr>`;
+            });
+
+            if (!rowsHtml) {
+                rowsHtml = `<tr><td colspan="7" class="text-center text-muted py-3">Nessun atleta corrisponde alla ricerca.</td></tr>`;
+            }
+
+            panel.innerHTML = `
+                <div class="card border-warning">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <span class="fw-bold">👥 Elenco Completo Iscritti — ${race.nome_gara}</span>
+                            <span class="status-pill status-pill-info ms-2">${list.length} / ${race.numero_iscritti} atleti</span>
+                            ${noAccCount > 0 ? `<span class="status-pill status-pill-warning ms-1">${noAccCount} senza accredito</span>` : ''}
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-1 d-print-none">
+                            <input type="text" id="enrolled-search-${index}" class="form-control form-control-sm" style="width: 190px;" placeholder="🔍 Cerca atleta o società..." value="${q.replace(/"/g, '&quot;')}" oninput="renderEnrolledList(${index}, '${currentSort}', this.value)">
+                            <button type="button" class="btn btn-sm ${currentSort === 'accredito' ? 'btn-primary' : 'btn-outline-secondary'}" onclick="renderEnrolledList(${index}, 'accredito')">Accredito</button>
+                            <button type="button" class="btn btn-sm ${currentSort === 'name' ? 'btn-primary' : 'btn-outline-secondary'}" onclick="renderEnrolledList(${index}, 'name')">A-Z</button>
+                            <button type="button" class="btn btn-sm ${currentSort === 'bib' ? 'btn-primary' : 'btn-outline-secondary'}" onclick="renderEnrolledList(${index}, 'bib')">Pett.</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()">🖨️</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="toggleEnrolledList(${index})">✕</button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0" style="max-height: 460px; overflow-y: auto;">
+                        <table class="table table-sm table-hover align-middle mb-0 tabular-nums" style="font-size: 0.85rem;">
+                            <thead class="table-light" style="position: sticky; top: 0; z-index: 2;">
+                                <tr>
+                                    <th width="5%">#</th>
+                                    <th width="8%">Pett.</th>
+                                    <th>Atleta</th>
+                                    <th width="8%">Anno</th>
+                                    <th width="8%">Cat.</th>
+                                    <th>Società</th>
+                                    <th width="14%" class="text-end">Accredito (SB)</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                </div>`;
+
+            // Restore focus at end of search input if user was typing
+            if (query !== undefined) {
+                const inp = document.getElementById(`enrolled-search-${index}`);
+                if (inp) {
+                    inp.focus();
+                    inp.setSelectionRange(inp.value.length, inp.value.length);
+                }
+            }
+        };
+
         function generateField(index) {
             const race = currentMeeting.data[index];
             const prevCfg = getFieldConfig(index);
@@ -3573,6 +3821,8 @@ function timeToSeconds(t) {
             const lanesInputStr = document.getElementById(`lanes-${index}`).value;
             const intervalInputEl = document.getElementById(`heat-interval-${index}`);
             const heatInterval = intervalInputEl ? (parseInt(intervalInputEl.value) || getMinutesPerHeat(race.nome_gara)) : getMinutesPerHeat(race.nome_gara);
+            const seedingEl = document.getElementById(`track-seeding-${index}`);
+            const seedingMode = seedingEl ? seedingEl.value : (isTieredSeriesDefault(race.nome_gara) ? 'tiered_fast_first' : 'zigzag');
             
             let activeLanes = [];
             let maxLanes = 6;
@@ -3586,28 +3836,42 @@ function timeToSeconds(t) {
             }
             
             let iscritti = [...race.iscritti].map(i => ({...i, val: timeToSeconds(i.accredito)}));
-            iscritti.sort((a, b) => a.val - b.val); // fastest first
+            iscritti.sort((a, b) => a.val - b.val); // fastest first (no-time = 999999 at the end)
             
             const total = iscritti.length;
-            const heatsCount = Math.ceil(total / maxLanes);
+            const heatsCount = Math.max(1, Math.ceil(total / maxLanes));
+            let heats = Array.from({length: heatsCount}, () => []);
             
-            const heats = Array.from({length: heatsCount}, () => []);
-            let dir = 1;
-            let current = 0;
-            
-            // Zig zag distribution
-            iscritti.forEach(a => {
-                heats[current].push(a);
-                if (dir === 1) {
-                    if (current < heatsCount - 1) current++;
-                    else dir = -1;
-                } else {
-                    if (current > 0) current--;
-                    else dir = 1;
+            if (seedingMode === 'tiered_fast_first' || seedingMode === 'tiered_slow_first') {
+                // Contiguous balanced tiers by accreditation (Migliori vs Peggiori, no zig-zag)
+                const baseSize = Math.floor(total / heatsCount);
+                const extra = total % heatsCount;
+                let cursor = 0;
+                for (let g = 0; g < heatsCount; g++) {
+                    const size = baseSize + (g < extra ? 1 : 0);
+                    heats[g] = iscritti.slice(cursor, cursor + size);
+                    cursor += size;
                 }
-            });
+                if (seedingMode === 'tiered_slow_first') {
+                    heats.reverse();
+                }
+            } else {
+                // Zig-zag distribution (WA TR 20 qualifying heats)
+                let dir = 1;
+                let current = 0;
+                iscritti.forEach(a => {
+                    heats[current].push(a);
+                    if (dir === 1) {
+                        if (current < heatsCount - 1) current++;
+                        else dir = -1;
+                    } else {
+                        if (current > 0) current--;
+                        else dir = 1;
+                    }
+                });
+            }
             
-            const raceData = { heats, isMiddle, maxLanes, activeLanes, lanesInputStr, heatInterval };
+            const raceData = { heats, isMiddle, maxLanes, activeLanes, lanesInputStr, heatInterval, seedingMode };
             localStorage.setItem('race_data_' + currentMeeting.id + '_' + index, JSON.stringify(raceData));
             
             const badge = document.getElementById(`est-time-${index}`);
@@ -3664,8 +3928,16 @@ function timeToSeconds(t) {
                 baseRaceMins = hh * 60 + mm;
             }
             
-            let html = `<div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
-                <h4 class="fw-bold mb-0">Composizione Serie (${heatsCount} Serie Generate — ${isMiddle ? `Max ${maxLanes} atl./serie` : `${activeLanes.length} corsie attive`})</h4>
+            const seedingMode = raceData.seedingMode || (isTieredSeriesDefault(race.nome_gara) ? 'tiered_fast_first' : 'zigzag');
+            const seedingLabel = seedingMode === 'tiered_fast_first'
+                ? 'Fasce Accredito: Migliori → Peggiori'
+                : (seedingMode === 'tiered_slow_first' ? 'Fasce Accredito: Peggiori → Migliori' : 'Zig-Zag WA TR 20');
+            
+            let html = `<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 d-print-none">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <h4 class="fw-bold mb-0">Composizione Serie (${heatsCount} Serie — ${isMiddle ? `Max ${maxLanes} atl./serie` : `${activeLanes.length} corsie attive`})</h4>
+                    <span class="status-pill status-pill-info">${seedingLabel}</span>
+                </div>
                 <button class="btn btn-outline-secondary btn-sm fw-semibold" onclick="window.print()">🖨️ Stampa</button>
             </div>`;
             
@@ -3737,7 +4009,7 @@ function timeToSeconds(t) {
                 
                 html += `<div class="mt-4 table-container-card" style="page-break-inside: avoid;">
                     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <h5 class="mb-0 fw-bold">Serie ${i+1} <small class="text-muted fw-normal">(${h.length} atleti)</small></h5>
+                        <h5 class="mb-0 fw-bold">Serie ${i+1}${heatsCount > 1 && seedingMode === 'tiered_fast_first' ? (i === 0 ? ' — Migliori' : (i === heatsCount - 1 ? ' — Peggiori' : ` — ${i+1}ª Fascia`)) : ''}${heatsCount > 1 && seedingMode === 'tiered_slow_first' ? (i === heatsCount - 1 ? ' — Migliori' : (i === 0 ? ' — Peggiori' : ` — Fascia ${i+1}`)) : ''} <small class="text-muted fw-normal">(${h.length} atleti)</small></h5>
                         ${heatTimingBadges}
                     </div>
                     <table class="table table-bordered table-sm align-middle tabular-nums">
