@@ -20,9 +20,29 @@ if (!INDEX_URL.toLowerCase().includes('iscrizioni/indexpergara.html')) {
 
 const BASE_URL = INDEX_URL.substring(0, INDEX_URL.lastIndexOf('/') + 1);
 
+async function launchBrowser() {
+    const attempts = [
+        { label: 'Microsoft Edge', options: { headless: false, channel: 'msedge' } },
+        { label: 'Google Chrome', options: { headless: false, channel: 'chrome' } },
+        { label: 'Chromium', options: { headless: false } }
+    ];
+    let lastError = null;
+    for (const attempt of attempts) {
+        try {
+            console.log(`Avvio browser (${attempt.label})...`);
+            return await chromium.launch(attempt.options);
+        } catch (err) {
+            lastError = err;
+            console.warn(`Browser ${attempt.label} non disponibile, provo il successivo...`);
+        }
+    }
+    throw lastError;
+}
+
 (async () => {
-    // using Chromium now that it's installed
-    const browser = await chromium.launch({ headless: false, channel: 'msedge' });
+    let browser;
+    try {
+    browser = await launchBrowser();
     const context = await browser.newContext({
         userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36'
     });
@@ -91,4 +111,11 @@ const BASE_URL = INDEX_URL.substring(0, INDEX_URL.lastIndexOf('/') + 1);
     fs.writeFileSync('iscritti_meeting.json', JSON.stringify(reportData, null, 2));
 
     await browser.close();
+    } catch (err) {
+        console.error('Errore durante lo scraping:', err.message || err);
+        if (browser) {
+            await browser.close().catch(() => {});
+        }
+        process.exit(1);
+    }
 })();
