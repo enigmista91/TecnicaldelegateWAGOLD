@@ -15,6 +15,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Generate Release Version Metadata
+        run: |
+          printf '{"sha":"%s","date":"%s"}\n' "${{ github.sha }}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > version.json
+          cat version.json
+
       - name: Create Windows Release Package
         run: |
           mkdir -p release-windows
@@ -22,6 +27,8 @@ jobs:
           cp "Install_Requisiti.bat" release-windows/
           sed -i 's/\r$//; s/$/\r/' release-windows/*.bat
           cp "PromptURL.vbs" release-windows/
+          cp auto_update.js release-windows/
+          cp version.json release-windows/
           cp scrape_main.js release-windows/
           cp build_dashboard.js release-windows/
           cp dashboard_app.html release-windows/
@@ -39,6 +46,8 @@ jobs:
           cp "Install_Requisiti_Mac.command" release-mac/
           sed -i 's/\r$//' release-mac/*.command
           chmod +x release-mac/*.command
+          cp auto_update.js release-mac/
+          cp version.json release-mac/
           cp scrape_main.js release-mac/
           cp build_dashboard.js release-mac/
           cp dashboard_app.html release-mac/
@@ -64,3 +73,4 @@ jobs:
           files: |
             WA-Gold-TD-Dashboard-Windows.zip
             WA-Gold-TD-Dashboard-Mac.zip
+            version.json

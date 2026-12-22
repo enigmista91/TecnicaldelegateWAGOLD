@@ -15,6 +15,16 @@ if ! command -v node >/dev/null 2>&1 || [ ! -d "node_modules/playwright" ]; then
     export PATH="$(pwd)/nodejs/bin:$PATH"
 fi
 
+if [ "$1" != "--skip-update" ] && [ -f "auto_update.js" ]; then
+    node auto_update.js
+    UPD_CODE=$?
+    if [ "$UPD_CODE" -eq 42 ] && [ -f "Avvia_Scraping_FIDAL_Mac.command.new" ]; then
+        mv -f "Avvia_Scraping_FIDAL_Mac.command.new" "Avvia_Scraping_FIDAL_Mac.command"
+        chmod +x "Avvia_Scraping_FIDAL_Mac.command"
+        exec bash "./Avvia_Scraping_FIDAL_Mac.command" --skip-update
+    fi
+fi
+
 # Chiedi URL con AppleScript GUI (popup grafico nativo Mac)
 URL=$(osascript -e 'Tell application "System Events" to display dialog "Inserisci il link (URL) della pagina iscritti o del calendario FIDAL:" default answer "" with title "WA Gold TD Dashboard" buttons {"Annulla", "Ok"} default button "Ok"' -e 'text returned of result' 2>/dev/null)
 

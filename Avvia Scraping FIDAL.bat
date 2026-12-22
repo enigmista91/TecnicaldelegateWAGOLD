@@ -4,10 +4,13 @@ title WA Gold TD Dashboard - Aggiornamento Dati
 echo Avvio del pannello di controllo...
 cd /d "%~dp0"
 
+set "SKIP_UPDATE=0"
+if /i "%~1"=="--skip-update" set "SKIP_UPDATE=1"
+
 call :FIND_NODE
 if errorlevel 1 goto AUTO_SETUP
 if not exist "node_modules\playwright" goto AUTO_SETUP
-goto READY
+goto CHECK_UPDATE
 
 :AUTO_SETUP
 echo.
@@ -24,6 +27,12 @@ if errorlevel 1 (
     exit /b 1
 )
 color 07
+
+:CHECK_UPDATE
+if "%SKIP_UPDATE%"=="1" goto READY
+if not exist "auto_update.js" goto READY
+node auto_update.js
+if "%ERRORLEVEL%"=="42" if exist "Avvia Scraping FIDAL.bat.new" (copy /y "Avvia Scraping FIDAL.bat.new" "Avvia Scraping FIDAL.bat" >nul & del /q "Avvia Scraping FIDAL.bat.new" >nul & call "Avvia Scraping FIDAL.bat" --skip-update & exit /b)
 
 :READY
 for /f "delims=" %%I in ('cscript //nologo PromptURL.vbs') do set "URL=%%I"
