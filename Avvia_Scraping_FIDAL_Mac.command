@@ -1,6 +1,6 @@
 #!/bin/bash
 cd "$(dirname "$0")"
-export PATH="/usr/local/bin:/opt/homebrew/bin:$HOME/.nvm/versions/node/$(ls $HOME/.nvm/versions/node 2>/dev/null | tail -n 1)/bin:$PATH"
+export PATH="$(pwd)/nodejs/bin:/usr/local/bin:/opt/homebrew/bin:$HOME/.nvm/versions/node/$(ls "$HOME/.nvm/versions/node" 2>/dev/null | tail -n 1)/bin:$PATH"
 clear
 echo "========================================================"
 echo "       WA GOLD - TECHNICAL DELEGATE DASHBOARD"
@@ -8,20 +8,11 @@ echo "              Aggiornamento Dati (Mac)"
 echo "========================================================"
 echo "Avvio del pannello di controllo..."
 
-if ! command -v node >/dev/null 2>&1; then
+if ! command -v node >/dev/null 2>&1 || [ ! -d "node_modules/playwright" ]; then
     echo ""
-    echo "[ERRORE] Node.js non e' installato su questo Mac!"
-    echo "Scarica e installa Node.js (versione LTS) da: https://nodejs.org/it"
-    echo "Poi esegui Install_Requisiti_Mac.command."
-    echo ""
-    read -p "Premi Invio per uscire..."
-    exit 1
-fi
-
-if [ ! -d "node_modules/playwright" ]; then
-    echo ""
-    echo "Librerie mancanti (primo avvio). Installazione automatica in corso..."
-    npm install || { echo "[ERRORE] Installazione fallita."; read -p "Premi Invio per uscire..."; exit 1; }
+    echo "[PRIMO AVVIO] Configurazione automatica dei requisiti in corso..."
+    bash "./Install_Requisiti_Mac.command" --auto || exit 1
+    export PATH="$(pwd)/nodejs/bin:$PATH"
 fi
 
 # Chiedi URL con AppleScript GUI (popup grafico nativo Mac)

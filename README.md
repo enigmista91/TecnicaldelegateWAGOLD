@@ -66,13 +66,12 @@ Il programma non richiede installazioni complesse o configurazioni da terminale.
    - `WA-Gold-TD-Dashboard-Mac.zip` se hai un Mac.
 3. Estrai (unzip) la cartella sul tuo Desktop o dove preferisci.
 
-### 2. Primo Avvio (Installazione Requisiti)
-L'applicazione scarica i dati tramite un motore basato su **Node.js**. Solo la primissima volta:
-1. Assicurati di avere installato [Node.js](https://nodejs.org/it).
-2. Apri la cartella estratta e fai **doppio clic** sul file di installazione:
-   - Su **Windows**: `Install_Requisiti.bat`
+### 2. Primo Avvio (Installazione Automatica — Zero Configurazione!)
+Non è più necessario installare manualmente Node.js: al primo avvio il programma **scarica e configura tutto da solo** in modalità portatile dentro la cartella (senza bisogno di permessi di amministratore né riavvii).
+1. Apri la cartella estratta e fai **doppio clic** su:
+   - Su **Windows**: `Install_Requisiti.bat` *(oppure direttamente `Avvia Scraping FIDAL.bat`, che eseguirà il setup al primo avvio)*
    - Su **Mac**: `Install_Requisiti_Mac.command` *(su Mac potrebbe essere necessario cliccare col tasto destro e scegliere "Apri" la prima volta per confermare l'apertura).*
-3. Attendi la fine dell'installazione delle librerie in background (vedrai scorrere delle scritte).
+2. Attendi qualche secondo: verranno scaricati automaticamente **Node.js portatile** (se non già presente sul PC) e le librerie necessarie.
 
 ### 3. Utilizzo Quotidiano (Scaricare un meeting)
 Per ogni nuovo meeting che vuoi gestire:
