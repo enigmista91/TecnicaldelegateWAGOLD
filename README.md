@@ -2,7 +2,7 @@
 
 [![Guarda il video promozionale](https://img.youtube.com/vi/o6fySTXA1E0/maxresdefault.jpg)](https://youtu.be/o6fySTXA1E0)
 
-👉 **[Clicca qui per guardare il video dimostrativo su YouTube!](https://youtu.be/o6fySTXA1E0)**
+👉 **[Clicca qui per guardare il video dimostrativo su YouTube!](https://youtu.be/o6fySTXA1E0)** &nbsp;|&nbsp; ☕ **[Offrimi un caffè (PayPal)](https://paypal.me/MMircoli)**
 
 Un'applicazione locale stand-alone progettata per supportare i Delegati Tecnici di atletica leggera (livello World Athletics Gold) nella gestione delle competizioni, nell'applicazione del Regolamento Tecnico (TR 20 e TR 25) e nella creazione ottimizzata delle Start List.
 
@@ -101,6 +101,15 @@ Per mantenere l'ordine e la qualità del progetto, ti chiediamo di seguire quest
 2. I merge delle PR verranno approvati ed effettuati **esclusivamente dal proprietario (owner)** del repository.
 
 Ogni push su branch master con il tag di versione aggiornato (es. `v1.0.1`) rigenera in automatico tramite Github Actions le Release pubbliche.
+
+## ☕ Supporta il Progetto
+
+Questo strumento è completamente gratuito e sviluppato nel tempo libero per aiutare i Delegati Tecnici e i giudici sul campo.  
+Se la dashboard ti fa risparmiare tempo durante i meeting, puoi offrirmi un caffè qui:
+
+[![Offrimi un caffè su PayPal](https://img.shields.io/badge/PayPal-Offrimi%20un%20caff%C3%A8%20%E2%98%95-00457C?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/MMircoli)
+
+👉 **[paypal.me/MMircoli](https://paypal.me/MMircoli)**
 
 ## ⚖️ Licenza e Disclaimer
 Questo progetto è distribuito con licenza **[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/)**.

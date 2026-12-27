@@ -303,6 +303,144 @@
             box-shadow: inset 3px 0 0 var(--app-accent);
         }
 
+        /* Sidebar Footer: Version Indicator & Coffee Support */
+        .sidebar-footer-area {
+            padding-top: 0.75rem;
+            margin-top: 0.75rem;
+            border-top: 1px solid rgba(148, 163, 184, 0.16);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .coffee-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            width: 100%;
+            padding: 0.48rem 0.7rem;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: #fde68a;
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.32);
+            transition: all 0.18s ease;
+        }
+        .coffee-btn:hover {
+            background: rgba(245, 158, 11, 0.24);
+            border-color: rgba(251, 191, 36, 0.6);
+            color: #ffffff;
+            transform: translateY(-1px);
+        }
+        .version-pill-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.4rem;
+            width: 100%;
+            padding: 0.42rem 0.6rem;
+            border-radius: 8px;
+            font-size: 0.74rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            color: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            text-align: left;
+        }
+        .version-pill-btn:hover {
+            background: rgba(255, 255, 255, 0.09);
+            border-color: rgba(148, 163, 184, 0.35);
+            color: #ffffff;
+        }
+        .version-pill-btn.status-ok {
+            border-color: rgba(16, 185, 129, 0.32);
+            background: rgba(16, 185, 129, 0.08);
+        }
+        .version-pill-btn.status-outdated {
+            border-color: rgba(245, 158, 11, 0.55);
+            background: rgba(245, 158, 11, 0.14);
+            color: #fef3c7;
+        }
+        .version-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: #64748b;
+        }
+        .version-dot.checking { background: #38bdf8; }
+        .version-dot.ok { background: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.7); }
+        .version-dot.outdated {
+            background: #f59e0b;
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.85);
+            animation: waPulseDot 1.6s infinite;
+        }
+        .version-dot.offline { background: #64748b; }
+        @keyframes waPulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(1.25); }
+        }
+        .version-badge-tag {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 0.12rem 0.42rem;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .version-badge-tag.checking { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+        .version-badge-tag.ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+        .version-badge-tag.outdated { background: rgba(245, 158, 11, 0.28); color: #fde68a; }
+        .version-badge-tag.offline { background: rgba(148, 163, 184, 0.18); color: #94a3b8; }
+
+        /* Lightweight Offline-Safe Modal */
+        .wa-modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.72);
+            backdrop-filter: blur(3px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .wa-modal-backdrop.open {
+            display: flex;
+        }
+        .wa-modal-card {
+            background: var(--app-surface);
+            color: var(--app-text);
+            border: 1px solid var(--app-border-strong);
+            border-radius: 14px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+            width: 100%;
+            max-width: 460px;
+            overflow: hidden;
+        }
+        .wa-modal-header {
+            padding: 0.9rem 1.15rem;
+            border-bottom: 1px solid var(--app-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--app-surface-elevated);
+        }
+        .wa-modal-body {
+            padding: 1.15rem;
+            font-size: 0.88rem;
+        }
+        .wa-modal-footer {
+            padding: 0.75rem 1.15rem;
+            border-top: 1px solid var(--app-border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+            background: var(--app-surface-elevated);
+        }
+
         .race-btn {
             border-left: 3px solid transparent;
             justify-content: space-between;
@@ -910,9 +1048,24 @@
 
             <div class="px-1 flex-grow-1" id="race-list"></div>
 
-            <div class="pt-3 mt-3 border-top border-secondary border-opacity-25 px-2 d-flex justify-content-between align-items-center small text-secondary" style="font-size: 0.72rem;">
-                <span>Offline IndexedDB</span>
-                <span>TR 20 · 25 · 26</span>
+            <div class="sidebar-footer-area px-1">
+                <button type="button" id="app-version-btn" class="version-pill-btn" onclick="openVersionModal()" title="Clicca per dettagli versione e controllo aggiornamenti">
+                    <span class="d-flex align-items-center gap-2 text-truncate">
+                        <span id="app-version-dot" class="version-dot checking"></span>
+                        <span id="app-version-label" class="tabular-nums text-truncate">v. ...</span>
+                    </span>
+                    <span id="app-version-badge" class="version-badge-tag checking">Verifica...</span>
+                </button>
+
+                <a href="https://paypal.me/MMircoli" target="_blank" rel="noopener noreferrer" class="coffee-btn" title="Supporta lo sviluppo del progetto con un caffè su PayPal">
+                    <span>☕</span>
+                    <span>Offrimi un caffè</span>
+                </a>
+
+                <div class="px-1 pt-1 d-flex justify-content-between align-items-center small text-secondary" style="font-size: 0.72rem;">
+                    <span>Offline IndexedDB</span>
+                    <span>TR 20 · 25 · 26</span>
+                </div>
             </div>
         </aside>
 
@@ -920,6 +1073,24 @@
         <main class="main-content" id="main-content">
             <!-- Injected via JS -->
         </main>
+    </div>
+
+    <!-- Version Info Modal (Zero-dependency, offline-safe) -->
+    <div id="version-modal" class="wa-modal-backdrop d-print-none" onclick="if(event.target===this) closeVersionModal();">
+        <div class="wa-modal-card" role="dialog" aria-modal="true" aria-labelledby="version-modal-title">
+            <div class="wa-modal-header">
+                <h6 class="mb-0 fw-bold" id="version-modal-title">ℹ️ Stato Versione Dashboard</h6>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="closeVersionModal()" aria-label="Chiudi">✕</button>
+            </div>
+            <div class="wa-modal-body" id="version-modal-body">
+                Verifica in corso...
+            </div>
+            <div class="wa-modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="checkAppVersion(true)">🔄 Ricontrolla ora</button>
+                <a href="https://paypal.me/MMircoli" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-warning fw-semibold">☕ Offrimi un caffè</a>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="closeVersionModal()">Chiudi</button>
+            </div>
+        </div>
     </div>
 
     <!-- Application Logic -->
@@ -969,8 +1140,192 @@
 
         /* __INJECT_MEETING__ */
 
+        // 1b. App Version Indicator & Live GitHub Check
+        const APP_VERSION_REPO = 'enigmista91/TecnicaldelegateWAGOLD';
+        const APP_RELEASES_URL = `https://github.com/${APP_VERSION_REPO}/releases/latest`;
+        const versionCheckState = {
+            status: 'checking', // 'checking' | 'ok' | 'outdated' | 'offline' | 'dev'
+            local: null,
+            remote: null,
+            checkedAt: null,
+            error: null
+        };
+
+        function formatVersionDate(iso) {
+            if (!iso) return 'N/D';
+            try {
+                return new Date(iso).toLocaleString('it-IT', {
+                    day: '2-digit', month: '2-digit', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            } catch (e) {
+                return iso;
+            }
+        }
+
+        function renderVersionWidget() {
+            const btn = document.getElementById('app-version-btn');
+            const dot = document.getElementById('app-version-dot');
+            const label = document.getElementById('app-version-label');
+            const badge = document.getElementById('app-version-badge');
+            if (!btn || !dot || !label || !badge) return;
+
+            const local = versionCheckState.local || window.__APP_VERSION__ || { sha: null, shortSha: 'dev', date: null, source: 'unknown' };
+            label.textContent = local.shortSha ? `v. ${local.shortSha}` : 'v. dev';
+
+            btn.classList.remove('status-ok', 'status-outdated');
+            dot.className = 'version-dot';
+            badge.className = 'version-badge-tag';
+
+            if (versionCheckState.status === 'checking') {
+                dot.classList.add('checking');
+                badge.classList.add('checking');
+                badge.textContent = 'Verifica...';
+            } else if (versionCheckState.status === 'ok') {
+                btn.classList.add('status-ok');
+                dot.classList.add('ok');
+                badge.classList.add('ok');
+                badge.textContent = 'Aggiornata';
+            } else if (versionCheckState.status === 'dev') {
+                btn.classList.add('status-ok');
+                dot.classList.add('ok');
+                badge.classList.add('ok');
+                badge.textContent = 'Locale (dev)';
+            } else if (versionCheckState.status === 'outdated') {
+                btn.classList.add('status-outdated');
+                dot.classList.add('outdated');
+                badge.classList.add('outdated');
+                badge.textContent = 'Aggiornamento!';
+            } else {
+                dot.classList.add('offline');
+                badge.classList.add('offline');
+                badge.textContent = 'Offline';
+            }
+
+            const modal = document.getElementById('version-modal');
+            if (modal && modal.classList.contains('open')) {
+                renderVersionModalBody();
+            }
+        }
+
+        function renderVersionModalBody() {
+            const body = document.getElementById('version-modal-body');
+            if (!body) return;
+
+            const local = versionCheckState.local || window.__APP_VERSION__ || { sha: null, shortSha: 'dev', date: null, source: 'unknown' };
+            const remote = versionCheckState.remote;
+            let statusAlert = '';
+
+            if (versionCheckState.status === 'checking') {
+                statusAlert = `<div class="alert alert-info py-2 px-3 mb-3 small">Controllo dell'ultima versione su GitHub in corso...</div>`;
+            } else if (versionCheckState.status === 'ok') {
+                statusAlert = `<div class="alert alert-success py-2 px-3 mb-3 small"><strong>✅ La Dashboard è aggiornata</strong> all'ultima versione disponibile su GitHub.</div>`;
+            } else if (versionCheckState.status === 'dev') {
+                statusAlert = `<div class="alert alert-success py-2 px-3 mb-3 small"><strong>🛠️ Versione locale più recente</strong> rispetto all'ultima release pubblicata su GitHub.</div>`;
+            } else if (versionCheckState.status === 'outdated') {
+                statusAlert = `
+                    <div class="alert alert-warning py-2 px-3 mb-3 small">
+                        <div class="fw-bold mb-1">⬆️ È disponibile una nuova versione!</div>
+                        <div>Per aggiornare in automatico, chiudi e avvia <strong>Avvia Scraping FIDAL</strong> con internet attivo (l'updater scaricherà i nuovi file da solo).</div>
+                        <div class="mt-2">
+                            <a href="${APP_RELEASES_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-dark">Apri Release su GitHub ↗</a>
+                        </div>
+                    </div>`;
+            } else {
+                statusAlert = `
+                    <div class="alert alert-secondary py-2 px-3 mb-3 small">
+                        <strong>⚡ Modalità offline o GitHub non raggiungibile.</strong><br>
+                        La Dashboard continua a funzionare normalmente senza internet.${versionCheckState.error ? ` <span class="opacity-75">(${versionCheckState.error})</span>` : ''}
+                    </div>`;
+            }
+
+            body.innerHTML = `
+                ${statusAlert}
+                <div class="d-flex flex-column gap-2 small">
+                    <div class="d-flex justify-content-between border-bottom pb-2" style="border-color: var(--app-border) !important;">
+                        <span class="text-muted">Versione installata:</span>
+                        <span class="fw-semibold tabular-nums"><code>${local.shortSha || 'dev'}</code> · ${formatVersionDate(local.date)}</span>
+                    </div>
+                    <div class="d-flex justify-content-between border-bottom pb-2" style="border-color: var(--app-border) !important;">
+                        <span class="text-muted">Ultima su GitHub:</span>
+                        <span class="fw-semibold tabular-nums">${remote ? `<code>${remote.shortSha}</code> · ${formatVersionDate(remote.date)}` : 'Non verificata'}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Ultimo controllo:</span>
+                        <span class="tabular-nums">${versionCheckState.checkedAt ? formatVersionDate(versionCheckState.checkedAt) : 'In corso...'}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.openVersionModal = function() {
+            const modal = document.getElementById('version-modal');
+            if (!modal) return;
+            renderVersionModalBody();
+            modal.classList.add('open');
+        };
+
+        window.closeVersionModal = function() {
+            const modal = document.getElementById('version-modal');
+            if (modal) modal.classList.remove('open');
+        };
+
+        window.checkAppVersion = async function(forceRefresh = false) {
+            const local = window.__APP_VERSION__ || { sha: null, shortSha: 'dev', date: null, source: 'unknown' };
+            versionCheckState.local = local;
+            versionCheckState.status = 'checking';
+            versionCheckState.error = null;
+            renderVersionWidget();
+
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 5000);
+            try {
+                const cacheBust = forceRefresh ? `?t=${Date.now()}` : '';
+                const res = await fetch(`https://api.github.com/repos/${APP_VERSION_REPO}/commits/latest${cacheBust}`, {
+                    headers: { 'Accept': 'application/vnd.github+json' },
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
+
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+                const data = await res.json();
+                const remoteSha = data && data.sha ? data.sha : null;
+                const remoteDate = data && data.commit && data.commit.committer ? data.commit.committer.date : null;
+                versionCheckState.checkedAt = new Date().toISOString();
+
+                if (!remoteSha) {
+                    throw new Error('Risposta non valida');
+                }
+
+                versionCheckState.remote = {
+                    sha: remoteSha,
+                    shortSha: remoteSha.substring(0, 7),
+                    date: remoteDate
+                };
+
+                if (!local.sha) {
+                    versionCheckState.status = 'outdated';
+                } else if (local.sha === remoteSha) {
+                    versionCheckState.status = 'ok';
+                } else if (local.date && remoteDate && new Date(local.date).getTime() > new Date(remoteDate).getTime()) {
+                    versionCheckState.status = 'dev';
+                } else {
+                    versionCheckState.status = 'outdated';
+                }
+            } catch (err) {
+                clearTimeout(timer);
+                versionCheckState.checkedAt = new Date().toISOString();
+                versionCheckState.status = 'offline';
+                versionCheckState.error = err && err.name === 'AbortError' ? 'Timeout' : (err ? err.message : 'Offline');
+            }
+            renderVersionWidget();
+        };
+
         // 2. Initialization
         async function init() {
+            checkAppVersion(false);
             if (window.__INJECTED_MEETING__) {
                 const m = window.__INJECTED_MEETING__;
                 let mId = "default";
